@@ -41,9 +41,17 @@ Agents move room by room 🚶, tap the repairs that are needed ✅, punch in qua
 
 ---
 
-## 🚀 Quick start
+## 🚀 Use the app
 
-It is a bundle of static files. Because it uses a service worker plus `fetch` of local modules, serve it over HTTP instead of opening the file from disk:
+👉 **Just open the live app, no install needed:** [karthik016996148.github.io/spark-estimator](https://karthik016996148.github.io/spark-estimator/)
+
+📲 On a phone, open that link and use the browser **Add to Home Screen** option to install it as a standalone app. After the first load it runs **fully offline**. 🔌
+
+---
+
+## 🧑‍💻 Run it locally (for development)
+
+Only needed if you want to read, modify, or self-host the source. It is a bundle of static files, but because it uses a service worker plus `fetch` of local modules, it must be served over HTTP rather than opened from disk:
 
 ```bash
 # from the project folder
@@ -51,9 +59,7 @@ python -m http.server 5173
 # then open http://localhost:5173 on your phone or desktop
 ```
 
-🌐 Any static host works (GitHub Pages, Netlify, Vercel, and friends).
-
-📲 On a phone, use the browser **Add to Home Screen** option to install it as a standalone app. After the first load it runs **fully offline**. 🔌
+🌐 Any static host works too (GitHub Pages, Netlify, Vercel, and friends).
 
 ---
 
