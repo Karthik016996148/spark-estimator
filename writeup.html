@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Spark Estimator — Writeup</title>
+<style>
+  @page { size: letter; margin: 0.5in; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; color: #111827; font-size: 10.3px; line-height: 1.42; margin: 0; }
+  .head { display: flex; align-items: center; gap: 10px; border-bottom: 3px solid #ea580c; padding-bottom: 7px; margin-bottom: 9px; }
+  .head img { width: 30px; height: 30px; }
+  h1 { font-size: 17px; margin: 0; letter-spacing: -0.2px; }
+  .sub { color: #6b7280; font-size: 9.5px; margin-top: 1px; }
+  h2 { font-size: 11.5px; color: #c2410c; margin: 9px 0 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+  p { margin: 0 0 6px; }
+  ul { margin: 0 0 6px; padding-left: 16px; }
+  li { margin-bottom: 2px; }
+  b { color: #111827; }
+  .cols { display: flex; gap: 16px; }
+  .col { flex: 1; }
+  .foot { margin-top: 8px; border-top: 1px solid #e5e7eb; padding-top: 6px; color: #6b7280; font-size: 9.2px; }
+  code { background: #f3f4f6; padding: 0 3px; border-radius: 3px; font-size: 9.2px; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <img src="assets/mark.png" alt="" />
+    <div>
+      <h1>Spark Estimator — Design Writeup</h1>
+      <div class="sub">Mobile-first repair cost estimator PWA · vanilla JS / HTML / CSS · offline + installable</div>
+    </div>
+  </div>
+
+  <h2>1. Most interesting design / UX decision</h2>
+  <p>I treated <b>everything as a room instance</b>, not a fixed set of five tabs. A project is just an ordered list of rooms, and selection state is keyed <code>roomId::itemId</code>. That one decision made the brief's hardest requirement — "add and remove rooms freely, every house is different" — fall out almost for free, and it let the same catalog item (e.g. Flooring) live in Interior, Bedroom, and Living rooms simultaneously without colliding. The walkthrough UX follows from it: a horizontal room strip you thumb through, one room on screen at a time, collapsible groups, and a running total pinned in the header. I optimized for the real motion of an agent in an empty house — big tap targets, the keyboard auto-focusing the quantity field the instant you check an item, and a per-group "No Action Needed" toggle so "I looked, nothing here" is one tap instead of a guess. Two field-speed features build on the model: an <b>instant search</b> that finds any of the 108 items and jumps straight to the right room/group, and <b>Quick Measure</b>, which turns a room's L×W into square footage and one-tap fills every sq-ft quantity in that room.</p>
+
+  <div class="cols">
+    <div class="col">
+      <h2>2. What's broken or fragile</h2>
+      <ul>
+        <li><b>Serial-number OCR</b> is best-effort. Tesseract.js reads clean, well-lit plates well but struggles with glare or curved stickers, and it needs a connection the very first time to download its model (it's cached after). There's always a manual fallback.</li>
+        <li><b>Photos use IndexedDB.</b> If a browser is in a locked-down private mode, photos persist only for the session (the app warns and keeps working). The rest of the state is in localStorage, which can fill up on huge projects.</li>
+        <li><b>Deleting a standard line item is global</b> by design (it pairs with global pricing), so it affects future projects, not just the current one.</li>
+        <li>Excel styling depends on the CDN <code>xlsx-js-style</code> build; a plain unstyled export is the natural degradation if it ever fails to load.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h2>3. Creative addition: Deal Analyzer</h2>
+      <p>The estimate only matters because of the deal behind it, so I built a <b>Deal Analyzer</b> tab. Enter ARV, purchase price, and holding/closing costs; it pulls the live repair total and instantly returns total cost basis, projected profit, ROI, margin, the <b>70%-rule maximum allowable offer</b>, and a Go / Caution / No-Go verdict. I chose it because it turns the app from a checklist into a decision tool an agent can act on while still standing in the house — the exact moment the offer gets shaped.</p>
+    </div>
+  </div>
+
+  <h2>4. What I'd ship with two more days</h2>
+  <ul>
+    <li><b>Smarter OCR capture</b>: a crop/zoom step on the serial plate plus auto-decoding manufacture year from common HVAC/water-heater serial formats to flag aging equipment automatically.</li>
+    <li><b>Project comparison + PDF offer sheet</b>: compare repair totals and margins across properties, and generate a clean one-page PDF offer summary alongside the Excel export.</li>
+    <li><b>Voice quantity entry</b> for true hands-free walkthroughs, and templated room presets (e.g. "standard cosmetic flip") to pre-fill common scopes.</li>
+    <li><b>Cloud sync</b> (optional, still offline-first) so the office sees estimates the moment an agent finishes.</li>
+  </ul>
+
+  <div class="foot">
+    <b>Role of AI tools:</b> I used an AI coding assistant (Cursor) as a pair programmer — to scaffold the data model and rendering layer, transcribe the 108-item price list into the catalog, draft the service worker and Excel/ZIP export, and run headless-browser smoke tests (rendering, the 120 × $225 = $27,000 calculation, the Deal Analyzer math, and the XLSX+ZIP toolchain). Every architectural decision, the room-instance model, the UX flow, and the pricing-resolution logic were directed and reviewed by me; AI accelerated the typing, not the thinking.
+  </div>
+</body>
+</html>
