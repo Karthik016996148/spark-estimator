@@ -12,5 +12,10 @@
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "assets/screenshots/rooms.png", "sizes": "964x2080", "type": "image/png", "form_factor": "narrow", "label": "Room-by-room repair checklist" },
+    { "src": "assets/screenshots/items.png", "sizes": "964x2080", "type": "image/png", "form_factor": "narrow", "label": "Line items with live running total" },
+    { "src": "assets/screenshots/deal.png", "sizes": "964x2080", "type": "image/png", "form_factor": "narrow", "label": "Deal Analyzer with ROI and the 70% rule" }
   ]
 }

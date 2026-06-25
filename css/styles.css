@@ -207,11 +207,12 @@ svg { width: 100%; height: 100%; display: block; }
 .verdict-badge { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
 .verdict-note { margin: 4px 0 0; font-size: 13px; opacity: 0.92; }
 .deal-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.deal-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
-.deal-input { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 11px; background: #fff; padding: 0 10px; }
+.deal-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
+.deal-input { display: flex; align-items: center; border: 1.5px solid var(--line); border-radius: 11px; background: #fff; padding: 0 10px; min-width: 0; }
 .deal-input i { color: var(--muted-2); font-style: normal; font-size: 15px; }
-.deal-input input { flex: 1; border: none; outline: none; padding: 11px 6px; font-size: 16px; text-align: right; background: transparent; font-variant-numeric: tabular-nums; }
+.deal-input input { flex: 1; min-width: 0; border: none; outline: none; padding: 11px 6px; font-size: 16px; text-align: right; background: transparent; font-variant-numeric: tabular-nums; }
 .deal-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.deal-stats .stat { min-width: 0; }
 .stat { background: var(--card); border-radius: 12px; padding: 12px 13px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 3px; }
 .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
 .stat-value { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -309,3 +310,21 @@ svg { width: 100%; height: 100%; display: block; }
 /* toast */
 #toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 60; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); max-width: 90vw; text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* service-worker update banner */
+#sw-update { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--navy); color: #fff; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; z-index: 70; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
+#sw-update button { background: var(--orange); color: #fff; font-weight: 700; font-size: 13px; padding: 9px 16px; border-radius: 10px; flex: none; }
+
+/* projects panel: data & backup section */
+.panel-data { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.panel-data-title { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-2); margin: 0 0 2px; }
+
+/* accessibility: visible focus + comfortable tap targets */
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 8px; }
+.icon-btn { min-width: 40px; min-height: 40px; align-items: center; justify-content: center; }
+.icon-btn:focus-visible { outline-offset: 0; }
+
+/* print: never show app chrome if a print is triggered on the main document */
+@media print {
+  body > #app, body > #overlay, body > #sheet, #toast, #sw-update, .tabbar { display: none !important; }
+}

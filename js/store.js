@@ -117,6 +117,15 @@
       this.raw = { overrides: {}, custom: {}, deleted: [] };
       saveCatalog(this.raw);
     },
+    /** Replace the entire catalog state (used by backup restore). */
+    import(raw) {
+      this.raw = {
+        overrides: (raw && raw.overrides) || {},
+        custom: (raw && raw.custom) || {},
+        deleted: (raw && Array.isArray(raw.deleted)) ? raw.deleted : [],
+      };
+      saveCatalog(this.raw);
+    },
   };
 
   // ---------- projects ----------
@@ -236,6 +245,24 @@
     async removeByProject(projectId) {
       const list = await this.byProject(projectId);
       await Promise.all(list.map((p) => this.remove(p.id)));
+    },
+    async all() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('photos', 'readonly');
+        const r = tx.objectStore('photos').getAll();
+        r.onsuccess = () => resolve(r.result || []);
+        r.onerror = () => reject(r.error);
+      });
+    },
+    async clear() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
     },
   };
 

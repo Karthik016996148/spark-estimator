@@ -29,6 +29,18 @@ Agents move room by room 🚶, tap the repairs that are needed ✅, punch in qua
 
 ---
 
+## 📸 Screenshots
+
+<div align="center">
+
+| 🏠 Room checklist | 📝 Line items + live total | 🧮 Deal Analyzer |
+| :---: | :---: | :---: |
+| <img src="assets/screenshots/rooms.png" alt="Room-by-room checklist" width="240" /> | <img src="assets/screenshots/items.png" alt="Line items with live total" width="240" /> | <img src="assets/screenshots/deal.png" alt="Deal Analyzer" width="240" /> |
+
+</div>
+
+---
+
 ## 🚀 Quick start
 
 It is a bundle of static files. Because it uses a service worker plus `fetch` of local modules, serve it over HTTP instead of opening the file from disk:
@@ -60,7 +72,10 @@ python -m http.server 5173
 | 📸 **Photos + OCR** | Capture from the camera, view thumbnails, and read equipment serial numbers with optional OCR. |
 | 📦 **One tap export** | Produces a ZIP with a styled `.xlsx` (grouped by room, subtotals, grand total) and a `photos/` folder. |
 | 🧮 **Deal Analyzer** | The creative add on. Enter ARV and costs to get profit, ROI, margin, the 70% rule max offer, and a Go / Caution / No Go verdict. |
+| 🧾 **PDF / print** | One tap builds a clean one page estimate (grouped by room, with the deal snapshot) ready to print or save as PDF. |
+| 💾 **Backup & Restore** | Export every project, price, and photo to a single `.json` file, then restore it on any device. Your safety net against a cleared browser. |
 | ⚡ **PWA + offline** | Installable, standalone display, and a service worker that caches the app shell and export libraries. |
+| 🔄 **Safe updates** | New deploys roll out automatically and a gentle "Refresh" banner appears when a fresh version is ready. |
 
 ---
 

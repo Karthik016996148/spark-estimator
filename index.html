@@ -31,8 +31,37 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW failed', e));
+        let reloading = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (reloading) return;
+          reloading = true;
+          location.reload();
+        });
+        navigator.serviceWorker.register('sw.js').then((reg) => {
+          const notify = (worker) => {
+            if (worker && navigator.serviceWorker.controller) showUpdateBanner(worker);
+          };
+          if (reg.waiting) notify(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed') notify(nw);
+            });
+          });
+        }).catch((e) => console.warn('SW failed', e));
       });
+
+      function showUpdateBanner(worker) {
+        if (document.getElementById('sw-update')) return;
+        const bar = document.createElement('div');
+        bar.id = 'sw-update';
+        bar.innerHTML = '<span>A new version is available.</span><button type="button">Refresh</button>';
+        bar.querySelector('button').addEventListener('click', () => {
+          worker.postMessage({ type: 'SKIP_WAITING' });
+        });
+        document.body.appendChild(bar);
+      }
     }
   </script>
 </body>

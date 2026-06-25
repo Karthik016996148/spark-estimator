@@ -1,5 +1,5 @@
-/* Spark Estimator service worker — offline-first */
-const VERSION = 'spark-v1';
+/* Spark Estimator service worker — offline-first with safe updates */
+const VERSION = 'spark-v2';
 const CORE = [
   './',
   './index.html',
@@ -19,7 +19,7 @@ const CORE = [
 ];
 
 self.addEventListener('install', (e) => {
-  self.skipWaiting();
+  // Do not skipWaiting automatically; the page asks the user before activating an update.
   e.waitUntil(
     caches.open(VERSION).then((c) =>
       // Cache best-effort; a single CDN miss must not abort install.
@@ -30,15 +30,26 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
+// Let the page trigger an immediate activation of a freshly installed worker.
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 self.addEventListener('fetch', (e) => {
-  const req = e.req || e.request;
+  const req = e.request;
   if (req.method !== 'GET') return;
 
-  // Navigation requests -> app shell fallback (offline SPA)
+  const url = new URL(req.url);
+  const sameOrigin = url.origin === self.location.origin;
+
+  // Navigation requests -> network first, fall back to cached app shell (offline SPA).
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
@@ -46,7 +57,24 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Cache-first, then network; cache new GETs (incl. CDN libs + tesseract assets).
+  // Same-origin app assets -> stale-while-revalidate so deployed updates roll out on next load.
+  if (sameOrigin) {
+    e.respondWith(
+      caches.open(VERSION).then(async (cache) => {
+        const cached = await cache.match(req);
+        const network = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200 && res.type === 'basic') cache.put(req, res.clone());
+            return res;
+          })
+          .catch(() => null);
+        return cached || (await network) || cached;
+      })
+    );
+    return;
+  }
+
+  // Cross-origin (CDN libs, Tesseract assets) -> cache-first; these URLs are version-pinned.
   e.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

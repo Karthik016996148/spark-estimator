@@ -45,6 +45,8 @@
     add: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>',
     scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/>',
     find: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
   };
   function svg(name, cls = '', stroke = 2) {
     return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
@@ -160,7 +162,7 @@
           </div>
         </div>
         <div class="progress">
-          <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:${p.pct}%"></div></div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.done}" aria-label="Groups reviewed"><div class="progress-fill" id="progressFill" style="width:${p.pct}%"></div></div>
           <span class="progress-label" id="progressLabel">${p.done}/${p.total} groups · ${p.pct}%</span>
         </div>
       </header>`;
@@ -210,8 +212,8 @@
           ${def.hint ? `<p class="room-hint">${esc(def.hint)}</p>` : ''}
         </div>
         <div class="room-head-actions">
-          <button class="ghost-btn" data-act="rename-room" data-room="${room.instanceId}">${svg('edit', 'ic-sm')}</button>
-          <button class="ghost-btn danger" data-act="remove-room" data-room="${room.instanceId}">${svg('trash', 'ic-sm')}</button>
+          <button class="ghost-btn" data-act="rename-room" data-room="${room.instanceId}" aria-label="Rename room">${svg('edit', 'ic-sm')}</button>
+          <button class="ghost-btn danger" data-act="remove-room" data-room="${room.instanceId}" aria-label="Remove room">${svg('trash', 'ic-sm')}</button>
         </div>
       </div>
       ${renderMeasure(room)}
@@ -229,7 +231,7 @@
         <span class="area-x">×</span>
         <input class="num area" type="number" inputmode="decimal" step="any" min="0" placeholder="Width" value="${a.w != null ? esc(a.w) : ''}" data-act="area-w" data-room="${room.instanceId}" data-area="${a.id}"/>
         <span class="area-eq" data-areaval="${a.id}">${ar > 0 ? fmtSqft(ar) : ''}</span>
-        <button class="area-del" data-act="del-area" data-room="${room.instanceId}" data-area="${a.id}">${svg('trash', 'ic-xs')}</button>
+        <button class="area-del" data-act="del-area" data-room="${room.instanceId}" data-area="${a.id}" aria-label="Delete area">${svg('trash', 'ic-xs')}</button>
       </div>`;
     };
     return `
@@ -288,7 +290,7 @@
     const overridden = sel.cost !== undefined && sel.cost !== '' && sel.cost !== null;
     return `
       <div class="item ${checked ? 'on' : ''}" data-item="${key}">
-        <button class="check" data-act="toggle-item" data-key="${key}">${checked ? svg('check', 'ic-sm', 3) : ''}</button>
+        <button class="check" data-act="toggle-item" data-key="${key}" role="checkbox" aria-checked="${checked ? 'true' : 'false'}" aria-label="Select ${esc(item.name)}">${checked ? svg('check', 'ic-sm', 3) : ''}</button>
         <div class="item-main">
           <div class="item-row1">
             <span class="item-name">${esc(item.name)}${item.equip ? ' <span class="equip-tag">serial</span>' : ''}</span>
@@ -296,7 +298,7 @@
           </div>
           <div class="item-row2">
             <span class="item-unitcost">${money2(effCost(room.instanceId, item))} / ${esc(item.unit)}${overridden ? ' <span class="ov">edited</span>' : ''}</span>
-            <button class="item-del" data-act="del-item" data-id="${item.id}" data-key="${key}" title="Delete item">${svg('trash', 'ic-xs')}</button>
+            <button class="item-del" data-act="del-item" data-id="${item.id}" data-key="${key}" title="Delete item" aria-label="Delete ${esc(item.name)}">${svg('trash', 'ic-xs')}</button>
           </div>
           ${checked ? `<div class="item-controls">
             <label class="ctl"><span>Qty</span>
@@ -430,6 +432,7 @@
         <div class="grand"><span>Total Estimate</span><b>${money(total)}</b></div>
         ${body}
         <button class="primary-btn block" data-act="export">${svg('download', 'ic-sm')} Export ZIP (Excel + Photos)</button>
+        <button class="ghost-btn block" data-act="print-pdf">${svg('printer', 'ic-sm')} Save as PDF / Print</button>
       </div>`;
   }
 
@@ -472,6 +475,7 @@
       case 'open-search': return openSearch();
       case 'open-settings': return openSettings();
       case 'export': return doExport();
+      case 'print-pdf': return doPrintSummary();
       case 'view':
         S.view = el.dataset.view; render(); $('#content')?.scrollTo(0, 0); return;
       case 'room':
@@ -862,6 +866,107 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  // ---------------- one-page PDF / print summary ----------------
+  function buildPrintHTML() {
+    const rows = checkedItemsForExport();
+    const byRoom = {};
+    for (const r of rows) {
+      (byRoom[r.room.instanceId] = byRoom[r.room.instanceId] || { room: r.room, list: [], total: 0 });
+      byRoom[r.room.instanceId].list.push(r);
+      byRoom[r.room.instanceId].total += r.total;
+    }
+    const sections = Object.values(byRoom);
+    const total = grandTotal();
+    const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+    const roomsHTML = sections.length
+      ? sections
+          .map(
+            (s) => `<table class="pt">
+              <thead><tr><th class="room" colspan="4">${esc(s.room.label)}</th></tr>
+              <tr><th>Repair item</th><th class="r">Unit cost</th><th class="r">Qty</th><th class="r">Line total</th></tr></thead>
+              <tbody>
+              ${s.list
+                .map(
+                  (r) => `<tr><td>${esc(r.item.name)}</td><td class="r">${money2(r.cost)}</td><td class="r">${esc(String(r.qty))} ${esc(r.item.unit)}</td><td class="r">${money(r.total)}</td></tr>`
+                )
+                .join('')}
+              <tr class="sub"><td colspan="3">${esc(s.room.label)} subtotal</td><td class="r">${money(s.total)}</td></tr>
+              </tbody></table>`
+          )
+          .join('')
+      : '<p class="muted">No repair items selected yet.</p>';
+
+    // Optional deal snapshot
+    const d = S.project.deal || {};
+    const num = (v) => (v === '' || v == null ? NaN : Number(v));
+    const purchase = num(d.purchase), arv = num(d.arv), holding = num(d.holding) || 0, other = num(d.other) || 0;
+    let dealHTML = '';
+    if (!isNaN(purchase) && !isNaN(arv)) {
+      const invested = purchase + total + holding + other;
+      const profit = arv - invested;
+      const roi = invested > 0 ? (profit / invested) * 100 : 0;
+      const mao = 0.7 * arv - total;
+      dealHTML = `<h2>Deal analysis</h2>
+        <table class="pt deal"><tbody>
+          <tr><td>After-repair value (ARV)</td><td class="r">${money(arv)}</td></tr>
+          <tr><td>Purchase price</td><td class="r">${money(purchase)}</td></tr>
+          <tr><td>Repair estimate</td><td class="r">${money(total)}</td></tr>
+          <tr><td>Holding + other costs</td><td class="r">${money(holding + other)}</td></tr>
+          <tr><td>Total cost basis</td><td class="r">${money(invested)}</td></tr>
+          <tr class="sub"><td>Projected profit</td><td class="r">${money(profit)}</td></tr>
+          <tr><td>ROI</td><td class="r">${roi.toFixed(1)}%</td></tr>
+          <tr><td>Max offer (70% rule)</td><td class="r">${money(mao)}</td></tr>
+        </tbody></table>`;
+    }
+
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Spark Estimate — ${esc(S.project.name)}</title>
+      <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; color: #111827; margin: 0; padding: 24px; }
+        .head { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #EA580C; padding-bottom: 10px; margin-bottom: 14px; }
+        .head h1 { font-size: 18px; margin: 0; letter-spacing: .04em; }
+        .head .brand { color: #EA580C; font-weight: 800; letter-spacing: .12em; font-size: 13px; }
+        .meta { color: #6B7280; font-size: 12px; margin-bottom: 16px; }
+        .grand { display: flex; justify-content: space-between; align-items: center; background: #111827; color: #fff; padding: 12px 16px; border-radius: 8px; font-size: 16px; margin-bottom: 18px; }
+        .grand b { font-size: 20px; }
+        h2 { font-size: 14px; margin: 18px 0 8px; color: #111827; }
+        table.pt { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 12px; page-break-inside: avoid; }
+        table.pt th, table.pt td { padding: 6px 8px; border-bottom: 1px solid #E5E7EB; text-align: left; }
+        table.pt th.room { background: #EA580C; color: #fff; font-size: 12px; letter-spacing: .04em; border: none; }
+        table.pt thead tr:nth-child(2) th { background: #FFF7ED; color: #374151; }
+        table.pt .r { text-align: right; }
+        table.pt tr.sub td { font-weight: 700; color: #C2410C; background: #FFF7ED; }
+        table.deal tr.sub td { color: #065F46; background: #ECFDF5; }
+        .muted { color: #6B7280; }
+        .foot { margin-top: 24px; color: #9CA3AF; font-size: 11px; text-align: center; }
+        @media print { body { padding: 0; } @page { margin: 14mm; } }
+      </style></head>
+      <body onload="window.focus();window.print();">
+        <div class="head"><h1>REPAIR ESTIMATE</h1><span class="brand">⚡ SPARK ESTIMATOR</span></div>
+        <div class="meta"><strong>${esc(S.project.name)}</strong> &nbsp;·&nbsp; ${date}</div>
+        <div class="grand"><span>Total Estimate</span><b>${money(total)}</b></div>
+        ${roomsHTML}
+        ${dealHTML}
+        <div class="foot">Generated by Spark Estimator</div>
+      </body></html>`;
+  }
+
+  function doPrintSummary() {
+    const html = buildPrintHTML();
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      try { document.body.removeChild(iframe); } catch {}
+    }, 60000);
+  }
+
   function buildWorkbook(rows) {
     const NAVY = '111827', ORANGE = 'EA580C', LIGHT = 'FFF7ED', GREY = '6B7280', LINE = 'E5E7EB';
     const wb = XLSX.utils.book_new();
@@ -938,7 +1043,7 @@
                 <span class="pp-date">${new Date(p.updatedAt || p.createdAt).toLocaleDateString()}</span>
                 ${active ? '<span class="pp-active">Active</span>' : ''}
               </button>
-              <button class="pp-del" data-del="${p.id}" ${active ? 'disabled' : ''}>${svg('trash', 'ic-sm')}</button>
+              <button class="pp-del" data-del="${p.id}" ${active ? 'disabled' : ''} aria-label="Delete project ${esc(p.name)}">${svg('trash', 'ic-sm')}</button>
             </div>`;
           })
           .join('')
@@ -947,6 +1052,11 @@
       <h3 class="sheet-title">Projects</h3>
       <div class="panel-list">${items}</div>
       <button class="primary-btn block" data-newproj>${svg('plus', 'ic-sm')} New Project</button>
+      <div class="panel-data">
+        <p class="panel-data-title">Data &amp; backup</p>
+        <button class="ghost-btn block" data-backup>${svg('download', 'ic-sm')} Backup all data (.json)</button>
+        <button class="ghost-btn block" data-restore>${svg('upload', 'ic-sm')} Restore from backup</button>
+      </div>
     </div>`, 'left');
     const sheet = $('#sheet');
     sheet.querySelectorAll('.panel-proj-main').forEach((b) =>
@@ -962,6 +1072,75 @@
       }));
     sheet.querySelector('[data-newproj]')?.addEventListener('click', () => {
       promptSheet('New project', '', (name) => createProject(name || 'New Estimate'));
+    });
+    sheet.querySelector('[data-backup]')?.addEventListener('click', doBackup);
+    sheet.querySelector('[data-restore]')?.addEventListener('click', pickRestore);
+  }
+
+  // ---------------- backup / restore ----------------
+  async function doBackup() {
+    try {
+      save(true);
+      const data = {
+        app: 'spark-estimator',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        active: Projects.getActiveId(),
+        projects: Projects.all(),
+        catalog: Catalog.raw,
+        photos: await Photos.all(),
+      };
+      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      downloadBlob(blob, 'Spark-Backup-' + new Date().toISOString().slice(0, 10) + '.json');
+      toast('Backup downloaded');
+    } catch (err) {
+      console.error(err);
+      toast('Backup failed');
+    }
+  }
+
+  function pickRestore() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'application/json,.json';
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      if (f) readRestore(f);
+    });
+    inp.click();
+  }
+
+  async function readRestore(file) {
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      toast('Restore failed: not a valid file');
+      return;
+    }
+    if (!data || data.app !== 'spark-estimator' || !Array.isArray(data.projects)) {
+      toast('Not a Spark backup file');
+      return;
+    }
+    const n = data.projects.length;
+    const ph = Array.isArray(data.photos) ? data.photos.length : 0;
+    confirmSheet('Restore backup', `Replace ALL current data with this backup (${n} project(s), ${ph} photo(s))? This cannot be undone.`, async () => {
+      try {
+        Projects.saveAll(data.projects);
+        if (data.catalog) Catalog.import(data.catalog);
+        if (data.active) Projects.setActiveId(data.active);
+        await Photos.clear();
+        if (Array.isArray(data.photos)) {
+          for (const p of data.photos) {
+            if (p && p.id) await Photos.put(p);
+          }
+        }
+        toast('Restored — reloading…');
+        setTimeout(() => location.reload(), 700);
+      } catch (err) {
+        console.error(err);
+        toast('Restore failed');
+      }
     });
   }
 
