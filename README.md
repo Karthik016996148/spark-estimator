@@ -49,9 +49,14 @@ Agents move room by room 🚶, tap the repairs that are needed ✅, punch in qua
 
 ---
 
-## 🧑‍💻 Run it locally (for development)
+## 🧑‍💻 Run it locally (no server, no dependencies)
 
-Only needed if you want to read, modify, or self-host the source. It is a bundle of static files, but because it uses a service worker plus `fetch` of local modules, it must be served over HTTP rather than opened from disk:
+The app is plain static files with **no build step and no install**. The fastest way:
+
+1. ⬇️ Download / clone the repo.
+2. 🖱️ **Double-click `index.html`** — it opens straight from disk (`file://`) and the full estimator works (rooms, items, totals, search, Quick Measure, Deal Analyzer, Excel/ZIP export, PDF, backup).
+
+> ℹ️ The only features that need the page to be **served over HTTP** are the PWA extras — offline caching, "Add to Home Screen" install, and the service worker. To enable those locally:
 
 ```bash
 # from the project folder
